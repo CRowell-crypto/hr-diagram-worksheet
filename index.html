@@ -1,0 +1,232 @@
+Below is a single-file HTML page you can paste into an editor. It includes an interactive HR diagram rendered with SVG, the 15-question worksheet, a word bank, and a toggleable answer key (hidden by default). Save as index.html and open in a browser.
+htmlCopyCopy<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HR Diagram — Star Comparison Worksheet</title>
+  <style>
+    :root{
+      --bg:#f7fbff;
+      --card:#ffffff;
+      --accent:#0b6cf0;
+      --muted:#556677;
+      --border:#e1e8f5;
+      --paper:#fbfdff;
+    }
+    body{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:var(--bg); margin:0; color:#123;}
+    .wrap{max-width:980px;margin:28px auto;padding:24px;}
+    header{display:flex;align-items:baseline;gap:16px;margin-bottom:18px}
+    h1{margin:0;font-size:20px;color:var(--accent)}
+    p.lead{margin:0;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:18px;margin-top:16px}
+    .card{background:var(--card);border:1px solid var(--border);padding:14px;border-radius:8px;box-shadow:0 2px 6px rgba(12,30,60,0.03)}
+    .diagram{display:flex;flex-direction:column;gap:10px;align-items:center}
+    svg{border-radius:6px;background:linear-gradient(180deg,#ffffff, #fbfdff);width:100%;height:auto;max-width:520px}
+    .legend{font-size:13px;color:var(--muted)}
+    .questions{display:flex;flex-direction:column;gap:12px}
+    .q{padding:10px;border-radius:6px;border:1px dashed var(--border);background:linear-gradient(180deg,#fff,#fbfdff)}
+    label.qhead{font-weight:600;color:#0b3a66;display:block;margin-bottom:6px}
+    textarea, input[type="text"]{width:100%;padding:8px;border-radius:6px;border:1px solid #d7e3f7;font-size:14px}
+    .small{font-size:13px;color:var(--muted)}
+    .wordbank{margin-top:8px;padding:10px;background:#fbfeff;border-radius:6px;border:1px solid #e6f0ff}
+    .wordbank span{display:inline-block;margin:6px 8px;padding:6px 10px;background:#eef6ff;border-radius:16px;color:#064d9a;font-weight:600;font-size:13px}
+    .toolbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px}
+    button{background:var(--accent);color:white;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600}
+    button.ghost{background:#fff;border:1px solid var(--border);color:var(--accent)}
+    .points{font-weight:700;color:#0b3a66;margin-top:8px}
+    .answers{margin-top:12px;display:none}
+    .answers.visible{display:block}
+    details{margin-top:10px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    @media(max-width:980px){.grid{grid-template-columns:1fr;}.diagram svg{max-width:100%}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>HR Diagram: Star Comparison — Practice Worksheet</h1>
+        <p class="lead">15 questions — compare stars by temperature, luminosity, and size. Total points: <strong>100</strong>.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="diagram">
+          <div style="width:100%;display:flex;align-items:center;justify-content:space-between">
+            <strong>Hertzsprung–Russell (HR) Diagram</strong>
+            <span class="small">Temperature ↓ to the right · Luminosity ↑</span>
+          </div>
+
+          <!-- SVG HR diagram -->
+          <svg viewBox="0 0 520 520" role="img" aria-label="HR Diagram with labeled stars">
+            <defs>
+              <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#ffffff"/>
+                <stop offset="1" stop-color="#f3fbff"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Background -->
+            <rect x="0" y="0" width="520" height="520" fill="url(#g1)"></rect>
+
+            <!-- Axes -->
+            <g transform="translate(40,40)">
+              <!-- grid lines (log y) -->
+              <g id="grid">
+                <!-- horizontal lines -->
+                <g stroke="#e6effb" stroke-width="1">
+                  <!-- luminosity log ticks: 1e-4,1e-3,1e-2,1e-1,1e0,1e1,1e2,1e3,1e4,1e5 -->
+                  <!-- map y = log10(L) from -4..5 -> pixels 420..0 -->
+                  <!-- generated positions below -->
+                </g>
+              </g>
+
+              <!-- draw axes lines -->
+              <rect x="0" y="0" width="440" height="440" fill="none" stroke="#d9e7ff" stroke-width="1" />
+              <!-- x axis label -->
+              <text x="220" y="468" text-anchor="middle" font-size="12" fill="#0b3a66">Temperature (K) — decreases to the right</text>
+              <!-- y axis label -->
+              <text x="-36" y="220" transform="rotate(-90 -36,220)" text-anchor="middle" font-size="12" fill="#0b3a66">Luminosity (solar units, log scale)</text>
+
+              <!-- Helper to map temperature and luminosity to coordinates (documented mapping below) -->
+              <!-- We'll manually compute positions for labeled stars. -->
+
+              <!-- Stars plotted as circles + label -->
+              <!-- Coordinate mapping:
+                   x: temperature 32000 -> x=20 (left), 2000 -> x=460 (right)
+                   x_px = 20 + ( (32000 - T) / (32000-2000) ) * 420
+                   y: luminosity L in solar units, map log10(L) range -4..5 => y_px = 420 - ( (log10(L) - (-4)) / (9) ) * 420
+              -->
+
+              <!-- Star A: T=30000, L=100000 -->
+              <g class="star" id="A" transform="translate(38,0)">
+                <circle cx="26.4" cy="16.0" r="7" fill="#ffffff" stroke="#0b3a66" stroke-width="1.2"/>
+                <text x="36" y="20" font-size="12" fill="#0b3a66">A</text>
+              </g>
+
+              <!-- Star B: T=15000, L=100 -->
+              <g class="star" id="B" transform="translate(38,0)">
+                <circle cx="162.4" cy="213.7" r="6" fill="#fff" stroke="#0b3a66" stroke-width="1.1"/>
+                <text x="172" y="217.5" font-size="12" fill="#0b3a66">B</text>
+              </g>
+
+              <!-- Star C: T=6000, L=1 -->
+              <g class="star" id="C" transform="translate(38,0)">
+                <circle cx="318.6" cy="280.0" r="6" fill="#fff" stroke="#0b3a66" stroke-width="1.1"/>
+                <text x="328" y="284" font-size="12" fill="#0b3a66">C</text>
+              </g>
+
+              <!-- Star D: T=5000, L=0.01 -->
+              <g class="star" id="D" transform="translate(38,0)">
+                <circle cx="343.2" cy="338.0" r="5.5" fill="#fff" stroke="#0b3a66" stroke-width="1.0"/>
+                <text x="352" y="342.5" font-size="12" fill="#0b3a66">D</text>
+              </g>
+
+              <!-- Star E: T=4000, L=10000 -->
+              <g class="star" id="E" transform="translate(38,0)">
+                <circle cx="367.8" cy="126.2" r="9" fill="#fff" stroke="#0b3a66" stroke-width="1.3"/>
+                <text x="380" y="130" font-size="12" fill="#0b3a66">E</text>
+              </g>
+
+              <!-- Star F: T=3000, L=0.0001 -->
+              <g class="star" id="F" transform="translate(38,0)">
+                <circle cx="412.0" cy="420.0" r="4.5" fill="#fff" stroke="#0b3a66" stroke-width="1.0"/>
+                <text x="420" y="424.5" font-size="12" fill="#0b3a66">F</text>
+              </g>
+
+              <!-- Star G: T=8000, L=30 -->
+              <g class="star" id="G" transform="translate(38,0)">
+                <circle cx="290.5" cy="227.9" r="7" fill="#fff" stroke="#0b3a66" stroke-width="1.1"/>
+                <text x="300" y="231.6" font-size="12" fill="#0b3a66">G</text>
+              </g>
+
+              <!-- Star H: T=10000, L=0.5 -->
+              <g class="star" id="H" transform="translate(38,0)">
+                <circle cx="254.8" cy="297.7" r="6" fill="#fff" stroke="#0b3a66" stroke-width="1.1"/>
+                <text x="264" y="301.6" font-size="12" fill="#0b3a66">H</text>
+              </g>
+
+              <!-- Star I: T=4500, L=50 -->
+              <g class="star" id="I" transform="translate(38,0)">
+                <circle cx="354.8" cy="216.9" r="8" fill="#fff" stroke="#0b3a66" stroke-width="1.2"/>
+                <text x="366" y="220" font-size="12" fill="#0b3a66">I</text>
+              </g>
+
+              <!-- Star J: T=20000, L=5000 -->
+              <g class="star" id="J" transform="translate(38,0)">
+                <circle cx="98.4" cy="106.7" r="10" fill="#fff" stroke="#0b3a66" stroke-width="1.4"/>
+                <text x="110" y="110.5" font-size="12" fill="#0b3a66">J</text>
+              </g>
+
+              <!-- axis reference lines -->
+              <!-- line at L=1 (solar) -->
+              <line x1="0" x2="440" y1="280" y2="280" stroke="#c6d9ff" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <text x="6" y="274" font-size="11" fill="#4a6b9a">L = 1 (Sun)</text>
+              <!-- line at T=5800 -->
+              <line x1="220" x2="220" y1="0" y2="440" stroke="#c6d9ff" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <text x="224" y="16" font-size="11" fill="#4a6b9a">T ≈ 5800 K (Sun)</text>
+
+            </g>
+          </svg>
+
+          <div class="legend small">
+            Note: This schematic places temperature on the horizontal axis (decreasing to the right) and luminosity on the vertical axis (log scale). Star labels correspond to points plotted on the diagram.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <strong>Word Bank</strong>
+          <span class="small">Use as helpful</span>
+        </div>
+
+        <div class="wordbank" aria-hidden="false">
+          <span>Main sequence</span><span>Red giant</span><span>White dwarf</span><span>Supergiant</span>
+          <span>Red dwarf</span><span>Blue giant</span><span>Cooler</span><span>Hotter</span>
+          <span>More luminous</span><span>Less luminous</span><span>Larger radius</span><span>Smaller radius</span>
+          <span>High temperature</span><span>Low temperature</span><span>Sun-like</span>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="small">Total points: <strong>100</strong></div>
+          <div class="toolbar">
+            <button id="toggleKey">Show Answer Key</button>
+            <button class="ghost" id="printBtn">Print</button>
+          </div>
+        </div>
+
+        <div id="answers" class="answers card" style="margin-top:12px">
+          <strong>Answer Key (toggleable)</strong>
+          <ol style="margin-top:8px">
+            <li><strong>1.</strong> C — Sun-like (temperature ≈ 6000 K, luminosity ≈ 1)</li>
+            <li><strong>2.</strong> A — hottest (T ≈ 30000 K; far left/high temp)</li>
+            <li><strong>3.</strong> F — least luminous (L ≈ 0.0001)</li>
+            <li><strong>4.</strong> A vs J — Hotter: A (30,000 K) or J (20,000 K)? A is hotter. More luminous: A (L=100,000) is more luminous than J (5,000). Larger radius: A likely has larger radius (very luminous and hot) — but both are supergiant-type; use luminosity & temperature to infer radius.</li>
+            <li><strong>5.</strong> Red giant — E (cool but very luminous → large radius)</li>
+            <li><strong>6.</strong> C vs H — Gist: G or H? H has similar temperature to C? H is hotter (10,000 vs 6,000) but less luminous; between C and H, C (L=1) vs H (L=0.5) — C has larger radius than H.</li>
+            <li><strong>7.</strong> A or J — the most luminous/hottest (A) will have the shortest lifespan because massive, hot, and luminous stars burn fuel fastest.</li>
+            <li><strong>8.</strong> Examples: B (hot main-sequence; T=15,000, moderate L) and C (Sun-like main sequence).</li>
+            <li><strong>9.</strong> Coolest → hottest: F (T=3000), D (T=5000), I (T=4500) — correct order: F, I, D (note: I and D order depends on given temps; here D=5000 > I=4500 so F, I, D is incorrect; expected F, I, D if I=4500 and D=5000: so F (3000), I (4500), D (5000)).</li>
+            <li><strong>10.</strong> Least → most luminous: F (0.0001), C (1), E (10,000).</li>
+            <li><strong>11.</strong> B estimate: Temperature ≈ 15,000 K; Luminosity ≈ 100× Sun (based on placement between 100 marker).</li>
+            <li><strong>12.</strong> A cool but very luminous star must have a much larger radius than the Sun (large surface area compensates for lower temperature), e.g., red giant/supergiant.</li>
+            <li><strong>13.</strong> F — red dwarf (cool, very low luminosity); choice: F.</li>
+            <li><strong>14.</strong> (Sample) Compare C and E: C is Sun-like (T≈6000 K, L≈1), E is cool (≈4000 K) but very luminous (≈10,000) so E must have a much larger radius — E is a red giant/supergiant.</li>
+            <li><strong>15.</strong> K at T=4500 K, L=0.01 — a bit cooler and much less luminous than I (I has L=50) and similar to D (D has L=0.01): a K would fall near D (slightly to left/right depending). Classification: likely a small, cool star (e.g., K-type dwarf or subgiant) — smaller than the Sun in radius.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Worksheet Questions</strong>
+        <div class="small">Answer directly below each question.</div>
+      </div>
+
+      <div class="questions" style="margin-top:12px">
+        <!-- Q1 -->
+        <div class="q" id
